@@ -1,0 +1,48 @@
+# macOS, Swift and Xcode
+.DS_Store
+._*
+.build/
+DerivedData/
+xcuserdata/
+*.xcuserstate
+*.app/
+*.dSYM/
+
+# Python and local configuration
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+*.egg-info/
+.env
+.env.*
+!.env.example
+*.local.md
+
+# Generated model and test outputs
+/models/
+/results/
+/comparison.json
+
+# Local recordings and scores
+*.[Ww][Aa][Vv]
+*.wave
+*.mp3
+*.m4a
+*.aac
+*.flac
+*.aif
+*.aiff
+*.aifc
+*.ogg
+*.oga
+*.opus
+*.wma
+*.caf
+*.gp
+*.gp[345]
+*.gpx
+!/src/beatcop/assets/blank.gp
