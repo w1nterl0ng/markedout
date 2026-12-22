@@ -8,7 +8,16 @@ from contextlib import contextmanager
 from tempfile import TemporaryDirectory
 
 
+VIDEO = {".m4v", ".mp4", ".mov", ".mkv", ".avi", ".webm"}
+
+
 def decode(source, destination, replace=False):
+    if Path(source).suffix.lower() in VIDEO:
+        args = command(source, destination, video=True)
+        if replace:
+            os.execv(args[0], args)
+        subprocess.run(args, check=True)
+        return
     # Common formats work from the bundled runtime with no external tools.
     import soundfile as sf
     try:
@@ -30,13 +39,16 @@ def decode(source, destination, replace=False):
     subprocess.run(args, check=True)
 
 
-def command(source, destination):
+def command(source, destination, video=False):
     ffmpeg = shutil.which("ffmpeg", path=os.defpath + ":/opt/homebrew/bin:/usr/local/bin") or shutil.which("ffmpeg")
     if not ffmpeg:
         raise RuntimeError("This format needs FFmpeg. Install it with Homebrew or try WAV or MP3.")
+    # Keep the movie's time origin even when the audio starts later.
+    timing = ["-copyts", "-start_at_zero"] if video else []
+    mix = ["-af", "aresample=async=1:first_pts=0", "-ac", "2"] if video else []
     return [ffmpeg, "-nostdin", "-v", "error", "-xerror", "-n", "-protocol_whitelist", "file",
-            "-i", str(Path(source).resolve()), "-map", "0:a:0", "-map_metadata", "-1",
-            "-c:a", "pcm_s24le", str(destination)]
+            *timing, "-i", str(Path(source).resolve()), "-map", "0:a:0", "-map_metadata", "-1",
+            *mix, "-c:a", "pcm_s24le", str(destination)]
 
 
 @contextmanager

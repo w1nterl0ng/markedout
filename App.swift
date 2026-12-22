@@ -28,7 +28,7 @@ struct Content: View {
                 }
                 .focusable().focusEffectDisabled().focused($workspaceFocused)
                 Spacer()
-                Button("Choose Audio…"){m.choose()}
+                Button("Open Media…"){m.choose()}
                 TextField("Auto BPM",text:$m.hint).frame(width:85)
                 Button(m.bars.isEmpty ? "Analyze" : "Reanalyze…"){m.run()}.disabled(m.source==nil).buttonStyle(.borderedProminent)
                 Button { openWindow(id:"shortcuts") } label: {
@@ -40,7 +40,7 @@ struct Content: View {
                 TimelinePanel(m:m).disabled(m.busy)
             }
             if m.bars.isEmpty {
-                ContentUnavailableView("Map the recording", systemImage:"waveform",description:Text("Choose WAV, MP3, M4A, AAC, FLAC, AIFF, Ogg, Opus, WMA or CAF and click Analyze. Leave BPM blank for automatic detection.\nTo revisit an edit, choose the original recording and open its saved map."))
+                ContentUnavailableView("Map the recording", systemImage:"waveform",description:Text("Open an audio file or video and click Analyze. Video imports use the soundtrack only and require FFmpeg. Leave BPM blank for automatic detection.\nTo revisit an edit, choose the original recording and open its saved map."))
             } else {
                 review.disabled(m.busy)
             }

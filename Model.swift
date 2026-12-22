@@ -163,7 +163,8 @@ func click(_ accent: Bool) throws -> AVAudioPlayer {
     }
     func choose() {
         let p=NSOpenPanel()
-        let extensions = ["wav","wave","mp3","m4a","aac","flac","aif","aiff","aifc","ogg","oga","opus","wma","caf"]
+        let videoExtensions=["m4v","mp4","mov","mkv","avi","webm"]
+        let extensions = ["wav","wave","mp3","m4a","aac","flac","aif","aiff","aifc","ogg","oga","opus","wma","caf"] + videoExtensions
         p.allowedContentTypes=extensions.compactMap { UTType(filenameExtension:$0) }
         guard p.runModal() == .OK, let url=p.url, canReplaceMap() else { return }
         stop()
@@ -177,7 +178,7 @@ func click(_ accent: Bool) throws -> AVAudioPlayer {
         } catch { self.error=error.localizedDescription; return }
         let wav=folder.appendingPathComponent(url.deletingPathExtension().lastPathComponent+".wav")
         preparingFolder=folder
-        status="Preparing audio…"
+        status=videoExtensions.contains(url.pathExtension.lowercased()) ? "Extracting video soundtrack…" : "Preparing audio…"
         execute("src/prepare.py", [url.path,wav.path]) { success in
             self.preparingFolder=nil
             if success { self.openRecording(url, wav:wav, folder:folder) }

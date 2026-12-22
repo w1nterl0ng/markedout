@@ -16,7 +16,7 @@ Requires an **Apple Silicon Mac (M1 or newer) running macOS 15 or later**. The Z
 
 ## Map your first recording
 
-1. **Choose Audio** and select a mono or stereo recording with at least five seconds of music. Try WAV, MP3, FLAC, AIFF, Ogg, Opus, CAF, M4A or AAC. WMA needs a separate FFmpeg installation.
+1. **Open Media** and select a mono or stereo recording with at least five seconds of music. Try WAV, MP3, FLAC, AIFF, Ogg, Opus, CAF, M4A or AAC. Video imports (M4V, MP4, MOV, MKV, AVI and WebM) and WMA require FFmpeg, available with `brew install ffmpeg`. Marked Out uses the first audio track and leaves the movie unchanged. Reopen the original movie when loading a saved map.
 2. Leave **Auto BPM** blank or enter an approximate tempo. Click **Analyze**. Listen with **Click** enabled and turn on **Beats** to see subdivisions.
 3. Click the waveform to seek or a numbered beat to hear it. Set **First bar** to 0 for a pickup, or enter another starting number. Press Return to apply.
 4. Right-click a beat to split a measure. Use **Regroup** when the following bar lines need to move too. For example, shorten a 4/4 bar to 2/4 and continue in 4/4. Review the proposed changes and listen at both ends before applying.
