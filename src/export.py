@@ -1,4 +1,4 @@
-"""Guitar Pro 8 export with bar-relative sync and an embedded 44.1 kHz WAV."""
+"""Guitar Pro 8 export with bar-relative sync and embedded MP3 or 44.1 kHz PCM audio."""
 from pathlib import Path
 import json, tempfile, uuid, zipfile
 import xml.etree.ElementTree as ET
@@ -20,19 +20,24 @@ def render(path,rows,out):
         raise ValueError('Choose a new Guitar Pro file.')
     if not rows:raise ValueError('No bars to export.')
     with tempfile.TemporaryDirectory(dir=out.parent) as folder:
-        wav=Path(folder)/'audio.wav'
-        with sf.SoundFile(path) as source:
-            if source.channels>2:raise ValueError('Use a mono or stereo recording.')
-            resampler=soxr.ResampleStream(source.samplerate,RATE,source.channels)
-            with sf.SoundFile(wav,'w',RATE,source.channels,subtype='PCM_16') as target:
-                for data in source.blocks(blocksize=262144,dtype='float32',always_2d=True):
-                    target.write(resampler.resample_chunk(data,last=source.tell()==len(source)))
-        frames=sf.info(wav).frames
+        if path.suffix.lower()=='.mp3':
+            audio=path
+            info=sf.info(path)
+            frames=round(info.frames*RATE/info.samplerate)
+        else:
+            audio=Path(folder)/'audio.wav'
+            with sf.SoundFile(path) as source:
+                if source.channels>2:raise ValueError('Use a mono or stereo recording.')
+                resampler=soxr.ResampleStream(source.samplerate,RATE,source.channels)
+                with sf.SoundFile(audio,'w',RATE,source.channels,subtype='PCM_16') as target:
+                    for data in source.blocks(blocksize=262144,dtype='float32',always_2d=True):
+                        target.write(resampler.resample_chunk(data,last=source.tell()==len(source)))
+            frames=sf.info(audio).frames
         offsets=[round(row['start']*RATE) for row in rows]+[frames]
         if offsets[0]<0 or min(np.diff(offsets))<=0:
             raise ValueError('Bar times must increase and stay inside the audio.')
         uid=str(uuid.uuid4())
-        asset='Content/Assets/'+uid+'.wav'
+        asset='Content/Assets/'+uid+audio.suffix.lower()
         tmp=Path(folder)/'score.gp'
         with zipfile.ZipFile(TEMPLATE) as src,zipfile.ZipFile(tmp,'w',zipfile.ZIP_DEFLATED,compresslevel=1) as z:
             xml=src.read('Content/score.gpif').decode()
@@ -76,11 +81,15 @@ def render(path,rows,out):
             node(node(back,'ChannelStrip'),'Parameters',' '.join(['0.500000']*9+['0.000000','0.500000','1.000000','0.800000','0.500000','0.500000','0.500000']))
             for key,val in [('Enabled','true'),('Source','Local'),('AssetId',0),('YouTubeVideoUrl',''),('Filter',0),('FramesPerPixel',300),('FramePadding',-offsets[0]),('Semitones',0),('Cents',0)]:
                 node(back,key,val)
-            assets=ET.Element('Assets')
-            item=node(assets,'Asset',id='0')
-            node(item,'OriginalFilePath',path.stem+'.wav')
-            node(item,'OriginalFileSha1',uid)
-            node(item,'EmbeddedFilePath',asset)
+            # GP8 stores the asset paths as CDATA before ScoreViews.
+            def cdata(text):
+                return '<![CDATA['+text.replace(']]>',']]]]><![CDATA[>')+']]>'
+            original=path.resolve()
+            asset_xml=('<Assets><Asset id="0">'
+                       f'<OriginalFilePath>{cdata(str(original))}</OriginalFilePath>'
+                       f'<OriginalFileSha1>{cdata(uid)}</OriginalFileSha1>'
+                       f'<EmbeddedFilePath>{cdata(asset)}</EmbeddedFilePath>'
+                       '</Asset></Assets>')
             def encode(el):return ET.tostring(el,encoding='unicode',short_empty_elements=False)
             for el in (auto,master,bars):
                 begin=xml.index('<'+el.tag+'>')
@@ -88,7 +97,7 @@ def render(path,rows,out):
                 # MasterBars also contains <Bars> elements.
                 if el is bars:begin=xml.index('<Bars>',xml.index('</MasterBars>'))
                 xml=xml[:begin]+encode(el)+xml[xml.index(end,begin)+len(end):]
-            xml=xml.replace('</MasterTrack>','</MasterTrack>'+encode(back),1).replace('</GPIF>',encode(assets)+'</GPIF>')
+            xml=xml.replace('</MasterTrack>','</MasterTrack>'+encode(back),1).replace('<ScoreViews>',asset_xml+'<ScoreViews>',1)
             from xml.sax.saxutils import escape
             xml=xml.replace('<Title><![CDATA[]]></Title>','<Title>'+escape(path.stem)+'</Title>',1)
             ET.fromstring(xml)
@@ -98,5 +107,7 @@ def render(path,rows,out):
                 if name=='Content/Preferences.json':content=content.replace(b'Visible":false',b'Visible":true')
                 if name=='meta.json':content=json.dumps(dict(hasAudio=True,version='1.0.0')).encode()
                 z.writestr(name,content)
-            z.write(wav,asset)
+                if name=='Content/':
+                    z.writestr('Content/Assets/',b'')
+                    z.write(audio,asset)
         tmp.replace(out)

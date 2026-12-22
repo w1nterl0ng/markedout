@@ -6,6 +6,9 @@ from export import render
 
 def main():
     mode,audio,project,arg=sys.argv[1:]
+    if mode=='export' and Path(audio).suffix.lower()=='.mp3':
+        render(audio,json.loads(Path(project).read_text()),arg)
+        return
     with recording(audio) as wav:
         if mode=='analyse':
             rows=analyse(wav,float(arg))

@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Marked Out — Measure mapping for Mac</title>
+<meta name="description" content="Map beats and changing meters on your Mac. Export to Guitar Pro 8 and Transcribe!">
+<link rel="icon" href="MarkedOut.png">
+<style>
+:root{color-scheme:dark;--mint:#64e6c2;--gold:#ffbd60}
+*{box-sizing:border-box}
+body{margin:0;background:#101416;color:#f1f6f5;font:17px/1.55 -apple-system,BlinkMacSystemFont,system-ui,sans-serif}
+main{width:min(900px,90%);margin:auto;padding:4vh 0}
+header,footer,.row{display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+header{font-weight:650;font-size:22px;gap:10px}
+header a{margin-left:auto;font-size:15px}
+a{color:var(--mint);text-underline-offset:4px}
+h1{font-size:clamp(40px,7.6vw,78px);letter-spacing:-.055em;line-height:1.05;margin:7vh 0 18px}
+p{color:#b2c2c6;max-width:650px;margin:0 0 22px}
+#download{background:var(--mint);color:#0b241f;padding:13px 21px;border-radius:9px;font-weight:700;text-decoration:none}
+#download:hover{background:#a0fce1}
+small,footer{font-size:14px;color:#b2c2c6}
+#version{color:var(--gold);font:14px ui-monospace,monospace}
+canvas{display:block;width:100%;height:132px;margin:38px 0 26px;background:#1b2326;border-radius:12px}
+h2{font-size:21px;margin-bottom:7px}
+footer{border-top:1px solid #314044;padding:18px 0}
+</style>
+</head>
+<body><main>
+<header><img width="56" height="56" alt="" src="MarkedOut.png">Marked Out<a href="https://github.com/w1nterl0ng/markedout#readme">User guide</a></header>
+<h1>Find the beat.<br>Mark the changes.</h1>
+<p>Turn a recording into a measure map on your Mac. Listen with a click, adjust changing meters and label sections. Export to Transcribe! or Guitar Pro 8.</p>
+<div class="row">
+<a id="download" href="https://github.com/w1nterl0ng/markedout/releases/download/v0.1.0-beta.1/MarkedOut-0.1.0-beta.1-macOS-arm64.zip">Download for Mac ↓</a>
+<div><span id="version">0.1.0-beta.1</span><br><small>Apple Silicon · macOS 15 or later</small></div>
+</div>
+<canvas aria-hidden="true"></canvas>
+<h2>Installing the beta</h2>
+<p>Unzip the download and move Marked Out into Applications. This beta is not notarized by Apple. If blocked, verify the source before using Open Anyway in System Settings → Privacy &amp; Security.</p>
+<p>Your recordings stay on your Mac. The download includes the analysis model. WMA playback requires FFmpeg.</p>
+<footer><a href="https://github.com/w1nterl0ng/markedout/releases">Release notes and checksums</a><a href="https://github.com/w1nterl0ng/markedout/issues/new">Report a problem</a></footer>
+</main>
+<script>
+const canvas=document.querySelector('canvas')
+function draw(){
+ const w=canvas.clientWidth,d=devicePixelRatio
+ canvas.width=w*d
+ canvas.height=132*d
+ const ctx=canvas.getContext('2d')
+ ctx.scale(d,d)
+ ctx.font='12px monospace'
+ let start=0
+ for(const [i,n] of [4,4,2,4].entries()){
+  const x=start*w/14
+  ctx.fillStyle='#ffbd60'
+  ctx.fillText((i+1)+'  '+n+'/4',x+6,20)
+  for(let b=0;b<n;b++){
+   const left=(start+b)*w/14
+   ctx.fillStyle=b?'#ffbd6066':'#ffbd60'
+   ctx.fillRect(left,30,b?1:2,102)
+   ctx.fillStyle='#64e6c2'
+   for(let j=3;j<w/14;j+=2){
+    const h=1+(b?29:45)*Math.exp(-j*30/w)*(.55+.25*Math.sin(7*j+left)+.2*Math.cos(j*2))
+    ctx.fillRect(left+j,81-h,1.4,2*h)
+   }
+  }
+  start+=n
+ }
+}
+draw()
+window.addEventListener('resize',draw)
+// GitHub's "latest" endpoint excludes prereleases. Keep a static fallback.
+fetch('https://api.github.com/repos/w1nterl0ng/markedout/releases').then(r=>r.json()).then(list=>{
+ for(const release of list){
+  const zip=release.assets.find(a=>/^MarkedOut-[\d.]+-beta\.\d+-macOS-arm64\.zip$/.test(a.name))
+  if(!release.draft && zip){
+   document.querySelector('#download').href=zip.browser_download_url
+   document.querySelector('#version').textContent=release.tag_name.replace(/^v/,'')
+   break
+  }
+ }
+}).catch(()=>{})
+</script></body></html>

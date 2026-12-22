@@ -192,6 +192,11 @@ def make_map(x,sr,b,d,a,c,hint=0,model=None):
         delta=abs(grid-np.linspace(times[j],times[k],len(grid),endpoint=False)).max()
         flag='Timing' if delta>.044 else 'Weak pulse' if b[t[j:k:stride]].mean()<1 else 'Meter' if e[j]<-.15 else ''
         add(times[j],len(grid),flag)
+        # Keep both candidate downbeat phases available to the local editor.
+        # The original grouping and sync-point times stay unchanged.
+        scores=e[j:k:stride]
+        if len(scores)==len(grid) and np.isfinite(scores).all():
+            rows[-1]["accents"]=[round(float(value),5) for value in scores]
     # Extrapolate the decay with full bars, retaining the complete audio.
     last=times[s[-1]]
     step=np.median(np.diff(times[-16:]))
